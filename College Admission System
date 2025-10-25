@@ -1,0 +1,160 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+using namespace std;
+
+class Person {
+protected:
+    string name;
+    int age;
+public:
+    Person() : name(""), age(0) {}
+    Person(string n, int a) : name(n), age(a) {}
+
+    virtual void inputDetails() {
+        cout << "Enter Name: ";
+        cin.ignore();
+        getline(cin, name);
+        cout << "Enter Age: ";
+        cin >> age;
+    }
+
+    virtual void displayDetails() const {
+        cout << "Name: " << name << endl;
+        cout << "Age: " << age << endl;
+    }
+
+    virtual ~Person() {}  
+};
+
+
+class Applicant : public Person {
+private:
+    string course;
+    int applicantID;
+    static int idCounter;  
+public:
+    Applicant() : Person(), course("") {
+        applicantID = ++idCounter;
+    }
+
+    void inputDetails() override {
+        Person::inputDetails();
+        cout << "Enter Course Applied For: ";
+        cin.ignore();
+        getline(cin, course);
+    }
+
+    void displayDetails() const override {
+        cout << "\n--- Applicant Details ---\n";
+        cout << "Applicant ID: " << applicantID << endl;
+        Person::displayDetails();
+        cout << "Course: " << course << endl;
+    }
+
+    int getID() const { return applicantID; }
+
+    string getDataForFile() const {
+        return to_string(applicantID) + "," + name + "," + to_string(age) + "," + course + "\n";
+    }
+};
+
+int Applicant::idCounter = 1000;
+
+class Admission {
+private:
+    vector<Applicant> applicants;
+
+public:
+    void newAdmission() {
+        Applicant app;
+        app.inputDetails();
+        applicants.push_back(app);
+        saveToFile(app);
+        cout << "\nAdmission Successful! Applicant ID: " << app.getID() << endl;
+    }
+
+    void showAllAdmissions() {
+        ifstream fin("admissions.txt");
+        if (!fin) {
+            cout << "\nNo admission records found.\n";
+            return;
+        }
+
+        cout << "\n===== All Admission Records =====\n";
+        string line;
+        while (getline(fin, line)) {
+            cout << line << endl;
+        }
+        fin.close();
+    }
+
+    void searchAdmission() {
+        int id;
+        cout << "\nEnter Applicant ID to search: ";
+        cin >> id;
+
+        ifstream fin("admissions.txt");
+        if (!fin) {
+            cout << "\nNo admission records found.\n";
+            return;
+        }
+
+        string line;
+        bool found = false;
+        while (getline(fin, line)) {
+            if (line.find(to_string(id) + ",") == 0) {
+                cout << "\nRecord Found: " << line << endl;
+                found = true;
+                break;
+            }
+        }
+        fin.close();
+
+        if (!found)
+            cout << "\nNo record found for ID " << id << ".\n";
+    }
+
+    void saveToFile(const Applicant& app) {
+        ofstream fout("admissions.txt", ios::app);
+        fout << app.getDataForFile();
+        fout.close();
+    }
+};
+int main() {
+    Admission college;
+    int choice;
+
+    cout << "==============================\n";
+    cout << "   COLLEGE ADMISSION SYSTEM\n";
+    cout << "==============================\n";
+
+    do {
+        cout << "\n1. New Admission";
+        cout << "\n2. Show All Admissions";
+        cout << "\n3. Search Admission by ID";
+        cout << "\n4. Exit";
+        cout << "\nEnter your choice: ";
+        cin >> choice;
+
+        switch (choice) {
+        case 1:
+            college.newAdmission();
+            break;
+        case 2:
+            college.showAllAdmissions();
+            break;
+        case 3:
+            college.searchAdmission();
+            break;
+        case 4:
+            cout << "\nThank you for using College Admission System.\n";
+            break;
+        default:
+            cout << "\nInvalid choice. Please try again.\n";
+        }
+    } while (choice != 4);
+
+    return 0;
+}
